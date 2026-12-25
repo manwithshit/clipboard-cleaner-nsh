@@ -198,6 +198,8 @@ export function CleanerApp() {
       flashStatus("Cleaned current clipboard");
     } else if (res.status === "duplicate") {
       flashStatus("Already in history");
+    } else if (res.status === "empty_cleaned") {
+      flashStatus("Cleaned output is empty");
     } else {
       flashStatus("Clipboard is empty");
     }
@@ -210,7 +212,11 @@ export function CleanerApp() {
   }
 
   function removeItem(index: number) {
+    const prevSelected = selectedIndex();
     if (monitor.store.removeAt(index)) {
+      if (index < prevSelected) {
+        selectedIndex.set(Math.max(0, prevSelected - 1));
+      }
       syncEntriesFromStore();
       flashStatus(`Removed [${index}]`);
     }

@@ -549,7 +549,7 @@ function isMarkdownTableSeparator(cells: string[]): boolean {
 
 function normalizeTableCell(cell: string): string {
   return cell
-    .replace(/<br\s*\/?>/g, "；")
+    .replace(/<br>|<br\/>/g, "；")
     .replace(/\s+/g, " ")
     .trim();
 }

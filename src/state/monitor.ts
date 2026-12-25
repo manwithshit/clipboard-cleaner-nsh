@@ -45,7 +45,9 @@ export class ClipboardMonitor {
 
   private lastContent = "";
   private initialized = false;
+  private baselinePromise: Promise<void> | null = null;
   private running = false;
+  private runToken = 0;
   private inFlight = false;
   private timer: number | undefined;
   private seq = 0;
@@ -70,26 +72,41 @@ export class ClipboardMonitor {
    */
   async initBaseline(): Promise<void> {
     if (this.initialized) return;
-    this.initialized = true;
-    try {
-      this.lastContent = (await this.adapter.readText()) ?? "";
-    } catch {
-      this.lastContent = "";
+    if (this.baselinePromise) {
+      await this.baselinePromise;
+      return;
     }
+    this.baselinePromise = (async () => {
+      try {
+        this.lastContent = (await this.adapter.readText()) ?? "";
+      } catch {
+        this.lastContent = "";
+      } finally {
+        this.initialized = true;
+        this.baselinePromise = null;
+      }
+    })();
+    await this.baselinePromise;
   }
 
   async start(): Promise<void> {
     if (this.running) return;
+    const token = ++this.runToken;
     this.running = true;
     await this.initBaseline();
-    if (!this.running) return;
+    if (!this.running || token !== this.runToken) return;
+    if (this.timer !== undefined) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }
     this.timer = setInterval(() => {
-      void this.pollOnce();
+      void this.pollOnce(token);
     }, this.pollIntervalMs);
   }
 
   stop(): void {
     this.running = false;
+    this.runToken++;
     if (this.timer !== undefined) {
       clearInterval(this.timer);
       this.timer = undefined;
@@ -97,9 +114,14 @@ export class ClipboardMonitor {
   }
 
   /**
-   * Perform a single poll cycle. Safe against concurrent overlaps.
+   * Perform a single poll cycle. Safe against concurrent overlaps and
+   * stale resolutions after `stop()` / restart.
    */
-  async pollOnce(): Promise<CaptureResult> {
+  async pollOnce(expectedToken?: number): Promise<CaptureResult> {
+    const token = expectedToken ?? this.runToken;
+    if (expectedToken !== undefined && (!this.running || expectedToken !== this.runToken)) {
+      return { status: "unchanged" };
+    }
     if (this.inFlight) return { status: "unchanged" };
     this.inFlight = true;
     try {
@@ -112,8 +134,16 @@ export class ClipboardMonitor {
       try {
         current = (await this.adapter.readText()) ?? "";
       } catch (err) {
+        if (token !== this.runToken || (expectedToken !== undefined && !this.running)) {
+          return { status: "unchanged" };
+        }
         this.onError?.(err);
         return { status: "empty" };
+      }
+
+      // Discard stale in-flight poll if monitor was stopped or restarted while awaiting readText
+      if (token !== this.runToken || (expectedToken !== undefined && !this.running)) {
+        return { status: "unchanged" };
       }
 
       if (!current) {

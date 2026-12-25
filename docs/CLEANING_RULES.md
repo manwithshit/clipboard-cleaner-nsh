@@ -1,7 +1,7 @@
 # Clipboard Cleaner — 清洗规则速查
 
 > 一页纸看完所有清洗映射。改规则前先在这里登记。
-> 详细实现见 [`cleaner.py`](../cleaner.py)，详细架构见 [`TECHNICAL_DESIGN.md`](TECHNICAL_DESIGN.md)。
+> 详细实现见 [`src/cleaner/pipeline.ts`](../src/cleaner/pipeline.ts)（与 Python 原版 `clipboard_cleaner/cleaner/pipeline.py` 保持 1:1 行为一致），架构见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
 
 清洗目标：把 Claude Code / Ghostty 终端复制出来的内容，转成可以直接粘到**微信、飞书、Slack** 等不渲染 Markdown 的 IM 工具里的干净文本。
 
@@ -81,16 +81,18 @@
 
 ---
 
-## 五、幽灵捕获过滤（has_format_artifacts）
+## 五、幽灵捕获过滤（`hasFormatArtifacts` / `detectArtifacts`）
 
-**只有满足以下任一条件的剪贴板内容才会进面板**（避免语音输入、其他应用复制的干净文本误捕获）：
+**只有满足以下任一条件的剪贴板内容才会进自动捕获面板**（避免语音输入、其他应用复制的干净文本误捕获；手动 `Clean Now` 和 `Scratchpad` 会绕过此过滤）：
 
-1. 所有非空行有 ≥ 2 空格公共缩进
-2. 首行无缩进 + 至少 1 行续行有 ≥ 2 空格缩进（Claude/Ghostty 硬换行典型样式）
-3. 行首存在引用装饰（`> ` `▎ ` `\| ` `｜ `）
-4. 存在 ASCII / box drawing 边框整行
-5. 存在 trailing spaces（行尾 ≥ 2 空格）或 tab
-6. 存在代码块围栏（` ``` ` / `~~~`）
+1. `common_indent`：所有非空行有 ≥ 2 空格公共缩进
+2. `continuation_indent`：首行无缩进 + 至少 1 行续行有 ≥ 2 空格缩进（Claude/Ghostty 硬换行典型样式）
+3. `quote_decor`：行首存在引用装饰（`>` / `│` / `▎ ` / `| ` / `｜ `）
+4. `box_drawing`：存在 ASCII / box drawing 边框整行，或行内连续 ≥ 3 个 box-drawing 字符
+5. `cc_marker`：存在 Claude Code 输出气泡标记（`⏺` / `⎿`）
+6. `trailing_whitespace`：存在行尾 ≥ 2 空格或 tab（注：与 Python 原版一致，按 `\n` 切分检测）
+7. `code_fence`：存在代码块围栏（` ``` ` / `~~~`）
+8. `cjk_multiline`：≥ 3 行非空且含 CJK 字符的多行文本（中文硬换行兜底）
 
 **取舍**：宁愿漏掉无格式痕迹的极短输出，也不要让"早上好"这种语音输入挤进面板。
 
@@ -100,8 +102,8 @@
 
 每加一条新清洗规则，请：
 
-1. 在 [`cleaner.py`](../cleaner.py) 实现
+1. 在 [`src/cleaner/pipeline.ts`](../src/cleaner/pipeline.ts) 实现（如同步原版 Python，保持两端一致）
 2. 在本文档对应的表格里登记
-3. 在 [`tests/test_cleaner.py`](../tests/test_cleaner.py) 加单元测试（至少 1 个常见 + 1 个边界）
+3. 在 [`tests/cleaner.test.ts`](../tests/cleaner.test.ts) 加单元测试（至少 1 个常见 + 1 个边界）
 4. 如果是块级规则，考虑在 [`tests/fixtures/`](../tests/fixtures/) 加 golden fixture
-5. 跑 `python3 -m pytest tests/ -v` 确认全绿
+5. 跑 `nsh check && nsh test` 确认全绿

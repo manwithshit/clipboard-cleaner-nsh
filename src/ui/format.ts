@@ -1,12 +1,15 @@
 import type { ArtifactKind } from "../types";
 
 export function singleLinePreview(text: string, maxChars = 72): string {
+  if (maxChars <= 0) return "";
   const collapsed = text.replace(/\s+/g, " ").trim();
   if (collapsed.length <= maxChars) return collapsed;
-  return `${collapsed.slice(0, Math.max(1, maxChars - 1))}…`;
+  if (maxChars === 1) return "…";
+  return `${collapsed.slice(0, maxChars - 1)}…`;
 }
 
 export function multiLinePreview(text: string, maxLines = 2, maxChars = 110): string {
+  if (maxChars <= 0 || maxLines <= 0) return "";
   const lines = text
     .split("\n")
     .map((l) => l.trim())
@@ -14,7 +17,8 @@ export function multiLinePreview(text: string, maxLines = 2, maxChars = 110): st
     .slice(0, maxLines);
   const joined = lines.join(" / ");
   if (joined.length <= maxChars) return joined;
-  return `${joined.slice(0, Math.max(1, maxChars - 1))}…`;
+  if (maxChars === 1) return "…";
+  return `${joined.slice(0, maxChars - 1)}…`;
 }
 
 export function countLines(text: string): number {
