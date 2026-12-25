@@ -1,0 +1,58 @@
+{
+  "name": "Clipboard Cleaner",
+  "id": "com.manwithshit.clipboardcleaner.nsh",
+  "version": "0.1.0",
+  "build": 1,
+  "singleInstance": true,
+  "capabilities": {
+    "clipboard": true,
+    "application": true
+  },
+  "theme": {
+    "cssVars": {
+      "theme": {
+        "radius": "8px"
+      },
+      "light": {
+        "background": "#f6f7f5",
+        "foreground": "#161816",
+        "card": "#ffffff",
+        "card-foreground": "#161816",
+        "popover": "#ffffff",
+        "popover-foreground": "#161816",
+        "primary": "#0f766e",
+        "primary-foreground": "#ffffff",
+        "secondary": "#eceee9",
+        "secondary-foreground": "#252925",
+        "muted": "#eceee9",
+        "muted-foreground": "#5d645d",
+        "accent": "#e3f2ef",
+        "accent-foreground": "#0b544f",
+        "destructive": "#c53030",
+        "border": "#d9ddd6",
+        "input": "#d9ddd6",
+        "ring": "#0f766e"
+      },
+      "dark": {
+        "background": "#121514",
+        "foreground": "#eef1ee",
+        "card": "#191d1b",
+        "card-foreground": "#eef1ee",
+        "popover": "#191d1b",
+        "popover-foreground": "#eef1ee",
+        "primary": "#2dd4bf",
+        "primary-foreground": "#0b1a18",
+        "secondary": "#232926",
+        "secondary-foreground": "#e1e6e2",
+        "muted": "#232926",
+        "muted-foreground": "#949f98",
+        "accent": "#18332f",
+        "accent-foreground": "#8ef0e2",
+        "destructive": "#f87171",
+        "border": "#2a312e",
+        "input": "#2a312e",
+        "ring": "#2dd4bf"
+      }
+    }
+  }
+}

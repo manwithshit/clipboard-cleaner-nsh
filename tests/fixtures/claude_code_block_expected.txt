@@ -1,0 +1,4 @@
+下面是命令：
+
+def hello():
+    print("hello")

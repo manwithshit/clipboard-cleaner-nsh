@@ -1,0 +1,4 @@
+.nsh/
+dist/
+*.nshpkg
+.DS_Store
